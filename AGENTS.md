@@ -151,6 +151,12 @@ When producing an artifact:
 5. verify that the artifact satisfies the acceptance criteria;
 6. disclose anything that could not be validated.
 
+## MCP-backed skill maintenance
+
+When modifying an MCP-backed skill, follow `mcp-skill-authoring/SKILL.md` and update the README skill catalog and setup instructions when requirements change. Keep the official server target fixed, discover only the needed schema, and preserve Inspector failure statuses.
+
+For `amap-mcp`, run command blocks in Bash. Inspector does not forward arbitrary environment variables to stdio children: pass `AMAP_MAPS_API_KEY` through the private runtime config pipe, never a committed config or command argument. Validate one Inspector operation per setup, cleanup on failure, typed JSON arguments, and filtering of zero/duplicate tool matches. Use offline fixtures for error cases; one small read-only live query is sufficient when credentials are available. Do not expand tests into bookings, publishing, or bulk quota-consuming requests.
+
 ## Progress communication
 
 Minimize process narration.

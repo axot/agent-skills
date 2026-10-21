@@ -14,6 +14,7 @@ integration is kept optional where practical.
 | Skill | Purpose |
 | --- | --- |
 | [`agent-steering`](agent-steering/) | Authors precise behavioral constraints that prevent recurring agent failure modes. |
+| [`amap-mcp`](amap-mcp/) | Searches mainland-China places and plans routes through official Amap MCP on demand. |
 | [`aws-expert`](aws-expert/) | Produces sourced AWS technical answers and Slack-ready output. |
 | [`critical-thinking-discussion`](critical-thinking-discussion/) | Guides issue-led Socratic discussion while maintaining a live reasoning pyramid. |
 | [`ddg-search`](ddg-search/) | Performs current web research through DuckDuckGo and synthesized search services. |
@@ -41,6 +42,23 @@ For example:
 ```bash
 npx skills install axot/agent-skills --skill mcp-skill-authoring
 ```
+
+### Amap setup
+
+```bash
+npx skills install axot/agent-skills --skill amap-mcp
+```
+
+Provide a 高德开放平台 Key as `AMAP_MAPS_API_KEY` in the agent's environment;
+never paste it into chat, command arguments, or repository files. The skill
+requires Node.js >=22.19.0, npm/npx, Bash and POSIX named pipes (macOS/Linux).
+It uses official MCP Inspector on demand, not permanent MCP registration.
+Inspector filters child-process environments, so the skill forwards the key
+through a private, transient config pipe without writing credential bytes to
+disk. Preserve the adjacent `inspector-session.json` when installing.
+
+Try `/amap-mcp 搜索广州的亲子陶艺项目`. POI results identify candidates;
+child suitability, December availability and fees still need venue confirmation.
 
 ## Usage
 
