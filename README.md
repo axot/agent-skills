@@ -16,6 +16,7 @@ integration is kept optional where practical.
 | [`agent-steering`](agent-steering/) | Authors precise behavioral constraints that prevent recurring agent failure modes. |
 | [`amap-mcp`](amap-mcp/) | Searches mainland-China places and plans routes through official Amap MCP on demand. |
 | [`aws-expert`](aws-expert/) | Produces sourced AWS technical answers and Slack-ready output. |
+| [`code-simplifier`](code-simplifier/) | Simplifies recently modified code while preserving behavior; model invocation is enabled. |
 | [`critical-thinking-discussion`](critical-thinking-discussion/) | Guides issue-led Socratic discussion while maintaining a live reasoning pyramid. |
 | [`ddg-search`](ddg-search/) | Performs current web research through DuckDuckGo and synthesized search services. |
 | [`deep-resolve`](deep-resolve/) | Applies exhaustive root-cause analysis to difficult, high-cost decisions. |
@@ -41,6 +42,20 @@ For example:
 
 ```bash
 npx skills install axot/agent-skills --skill mcp-skill-authoring
+```
+
+### Repository-managed code simplifier
+
+This copy preserves the previously installed `simonwong/skills` skill and its
+resources. The only skill change is `disable-model-invocation: true` → `false`
+in `code-simplifier/SKILL.md`; the instruction body and OpenAI metadata remain
+unchanged. DSH reads this frontmatter flag; the preserved OpenAI metadata still
+disables implicit invocation in clients that honor `agents/openai.yaml`.
+
+Install the published repository copy with the Skills CLI:
+
+```bash
+npx skills add axot/agent-skills --skill code-simplifier -g
 ```
 
 ### Amap setup
