@@ -26,6 +26,8 @@ integration is kept optional where practical.
 | [`mcp-skill-authoring`](mcp-skill-authoring/) | Creates portable, token-efficient MCP-backed skills using the official MCP Inspector CLI. |
 | [`opencode-agents`](opencode-agents/) | Delegates work to specialized oh-my-openagent agents through OpenCode. |
 | [`smart-shopper`](smart-shopper/) | Researches and compares products while caching results for fast re-filtering. |
+| [`zcode-fetch`](zcode-fetch/) | Reads a specified public webpage through Z.ai Web Reader MCP on demand. |
+| [`zcode-search`](zcode-search/) | Finds current information and sources through Z.ai Web Search MCP on demand. |
 
 Read each skill's frontmatter before use. Its description defines when the skill
 should trigger, important exclusions, and any required dependencies.
@@ -74,6 +76,26 @@ disk. Preserve the adjacent `inspector-session.json` when installing.
 
 Try `/amap-mcp 搜索广州的亲子陶艺项目`. POI results identify candidates;
 child suitability, December availability and fees still need venue confirmation.
+
+### ZCode search and fetch setup
+
+```bash
+npx skills install axot/agent-skills --skill zcode-search
+npx skills install axot/agent-skills --skill zcode-fetch
+```
+
+Export `ZCODE_API` with a Z.ai GLM Coding Plan key that `api.z.ai` accepts;
+never paste it into chat, command arguments, logs or files. Both skills send
+`Authorization: Bearer` through a private, single-use config pipe to official
+MCP Inspector `@latest` over Streamable HTTP, with Inspector state confined to a
+temporary directory. They require npm/npx, Bash, POSIX named pipes (macOS/Linux),
+network access and Node.js `^22.23.4 || ^24.22.1 || >=26.12.1`. Each skill is
+one file; no native MCP registration is needed.
+
+Invoke them explicitly, for example `/zcode-search MCP Inspector 最新版本` or
+`/zcode-fetch 总结 https://modelcontextprotocol.io/`; generic web requests stay
+with `ddg-search` or built-in tools. `zcode-fetch` saves page results to a file
+so large pages do not flood the model context.
 
 ## Usage
 

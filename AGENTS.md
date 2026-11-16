@@ -157,6 +157,8 @@ When modifying an MCP-backed skill, follow `mcp-skill-authoring/SKILL.md` and up
 
 For `amap-mcp`, run command blocks in Bash. Inspector does not forward arbitrary environment variables to stdio children: pass `AMAP_MAPS_API_KEY` through the private runtime config pipe, never a committed config or command argument. Validate one Inspector operation per setup, cleanup on failure, typed JSON arguments, and filtering of zero/duplicate tool matches. Use offline fixtures for error cases; one small read-only live query is sufficient when credentials are available. Do not expand tests into bookings, publishing, or bulk quota-consuming requests.
 
+For `zcode-search` and `zcode-fetch`, run command blocks in Bash. Send `Authorization: Bearer $ZCODE_API` only through the private single-use config FIFO, never `--header`, a committed config, a URL, or a log. Keep `--stored-auth-only` and Inspector state confined to the session directory, so stored OAuth tokens cannot replace the header and an inherited `MCP_CATALOG_PATH` cannot break `--config`. Kill the FIFO writer with SIGKILL during cleanup; SIGTERM can be lost before the writer starts Node. Test error cases against a local Streamable HTTP fixture. Z.ai reports authentication failures as HTTP 200 non-MCP JSON, which Inspector exits 1 for, not 3. Live calls consume GLM Coding Plan quota, so one small read-only call per skill is sufficient.
+
 ## Progress communication
 
 Minimize process narration.
