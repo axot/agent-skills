@@ -1,10 +1,11 @@
 ---
 name: zcode-search
 description: >-
-  Search the live web through Z.ai (ZCode) Web Search MCP for current facts,
-  news, source discovery and fact-checking. Use for zcode search, 联网搜索,
-  查最新信息 or 找资料. Not for reading a known URL (use zcode-fetch), local
-  files, or browser interaction.
+  Search the web through Z.ai (ZCode) Web Search MCP `webSearchPrime` on the
+  user's GLM Coding Plan. Use when the user asks for zcode search, ZCode or
+  Z.ai web search, 用 ZCode 联网搜索, or names this skill. Not for generic web
+  searches that do not ask for ZCode (use ddg-search or built-in web tools),
+  reading a known URL (use zcode-fetch), local files or browser interaction.
 compatibility: Requires Node.js ^22.23.4 || ^24.22.1 || >=26.12.1, npm/npx, Bash, POSIX named pipes, network access and exported ZCODE_API.
 ---
 
@@ -34,7 +35,8 @@ process; each setup's config pipe is consumed by one Inspector run.
 The header travels through a private, single-use FIFO session config, so the
 key never appears in argv or on disk. Inspector state is confined to the
 session directory, so stored OAuth tokens or an inherited catalog cannot
-replace `ZCODE_API`. Never read, print or log the pipe.
+replace `ZCODE_API`. Never read, print or log the pipe. Cleanup uses SIGKILL:
+a writer signalled before it starts Node can survive SIGTERM and block forever.
 
 ```bash
 set +x
@@ -45,11 +47,11 @@ if [ -z "${ZCODE_API:-}" ]; then
   exit 3
 fi
 MCP_SESSION_DIR="$(mktemp -d)" || exit 1
-MCP_CONFIG_WRITER=""
+MCP_CONFIG_WRITER_PID=""
 cleanup_mcp_session() {
-  if [ -n "$MCP_CONFIG_WRITER" ]; then
-    kill "$MCP_CONFIG_WRITER" 2>/dev/null || true
-    wait "$MCP_CONFIG_WRITER" 2>/dev/null || true
+  if [ -n "$MCP_CONFIG_WRITER_PID" ]; then
+    kill -KILL "$MCP_CONFIG_WRITER_PID" 2>/dev/null || true
+    wait "$MCP_CONFIG_WRITER_PID" 2>/dev/null || true
   fi
   node -e 'require("node:fs").rmSync(process.argv[1], {recursive: true, force: true})' "$MCP_SESSION_DIR"
 }
@@ -70,8 +72,8 @@ const config = {mcpServers: {"zcode-search": {
 }}};
 require("node:fs").writeFileSync(process.argv[1], JSON.stringify(config));
 ' "$MCP_SESSION_DIR/config.json" &
-MCP_CONFIG_WRITER=$!
-MCP_INSPECTOR=(npx -y @modelcontextprotocol/inspector@latest --cli --stored-auth-only)
+MCP_CONFIG_WRITER_PID=$!
+MCP_INSPECTOR=(npx -y @modelcontextprotocol/inspector@latest --cli --stored-auth-only --quiet)
 MCP_INSPECTOR_TARGET=(--config "$MCP_SESSION_DIR/config.json" --server zcode-search)
 ```
 
@@ -81,6 +83,11 @@ Discover only when the schema is unknown, rejected or suspected to have
 changed; reuse a verified schema within the task. Never substitute the REST
 API schema or guess parameter names. The filter prints exactly one tool and
 exits 5 on zero or duplicate matches.
+
+Verified 2026-11-16 against a local Streamable HTTP fixture: single-schema
+discovery, typed arguments, the key absent from argv and disk, and the exit
+codes below. Z.ai rejected the key available during authoring, so the live
+schema has not been seen: discover it on first successful use.
 
 ```bash
 MCP_LIST_FILE="$MCP_SESSION_DIR/tools.json"
@@ -111,9 +118,10 @@ process.stdout.write(JSON.stringify(matches[0]));
 ## Call
 
 Write one JSON object with the query and only the needed options from the
-schema, using a structured file-writing tool rather than shell text. Export its
-absolute path as `MCP_ARGS_FILE`. The file holds tool inputs only, never
-credentials; delete it after use.
+schema, using a structured file-writing tool rather than shell text. Put it in
+a private temporary file outside the project (for example from `mktemp`) and
+export its absolute path as `MCP_ARGS_FILE`. The file holds tool inputs only,
+never credentials; delete it after use.
 
 ```bash
 if [ -z "${MCP_ARGS_FILE:-}" ]; then
@@ -157,14 +165,17 @@ fi
 A nonzero exit is a failure; read the one-line JSON error envelope on stderr.
 A tool result with `isError: true` still prints its payload but exits 5.
 
-- 3 `auth_required`: `ZCODE_API` is missing, invalid or lacks plan access.
+- 3 `auth_required`: `ZCODE_API` is unset, or the server sent HTTP 401/403.
+- 1 `error` listing `unrecognized_keys` `code`, `msg`, `success`: Z.ai
+  rejected the request with a non-MCP HTTP 200 body. This was observed for a
+  missing header (code 1001) and a rejected key (code 1000, 身份验证失败). Ask
+  the user to check the key and plan; do not retry.
 - 4 `unreachable`: check the network. Raise the timeouts only after diagnosing
   a timeout; never switch to a credential-in-URL transport.
+- 11 `rate_limited`: quota or rate limit reached; report it instead of retrying.
 - 5 `tool_not_found`: rediscover once. `duplicate_tool_name`: stop and report.
 - 5 tool error: inspect the payload and arguments; retry once at most, and
   only with corrected input.
-- 1 `error`: inspect the envelope. Z.ai answers unauthenticated requests with a
-  non-MCP JSON body, which Inspector reports as exit 1 rather than 3.
 
 ## Sources
 

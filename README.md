@@ -84,20 +84,18 @@ npx skills install axot/agent-skills --skill zcode-search
 npx skills install axot/agent-skills --skill zcode-fetch
 ```
 
-Provide an exported `ZCODE_API` in the agent process environment with a valid
-Z.ai GLM Coding Plan key; do not paste the key into chat, argv, logs or files.
-Both skills use `Authorization: Bearer` authentication through a private,
-single-use config pipe, official MCP Inspector `@latest`, and Streamable HTTP.
-They require npm/npx, Bash, POSIX named pipes (macOS/Linux), network access and
-Node.js satisfying `^22.23.4 || ^24.22.1 || >=26.12.1` (Inspector 2.15.0,
-verified 2026-11-16). Each skill is a single file, with no native MCP registration.
+Export `ZCODE_API` with a Z.ai GLM Coding Plan key that `api.z.ai` accepts;
+never paste it into chat, command arguments, logs or files. Both skills send
+`Authorization: Bearer` through a private, single-use config pipe to official
+MCP Inspector `@latest` over Streamable HTTP, with Inspector state confined to a
+temporary directory. They require npm/npx, Bash, POSIX named pipes (macOS/Linux),
+network access and Node.js `^22.23.4 || ^24.22.1 || >=26.12.1`. Each skill is
+one file; no native MCP registration is needed.
 
-Use `/zcode-search 查找 MCP 最新官方资料` for source discovery, or
-`/zcode-fetch 总结 https://modelcontextprotocol.io/` for a known public URL.
-The documented tools are `webSearchPrime` and `webReader`; exact MCP schemas
-must be discovered on first use. Authenticated discovery and live calls could
-not be verified during authoring because `ZCODE_API` was unavailable. Local
-validation does not establish key eligibility or service access.
+Invoke them explicitly, for example `/zcode-search MCP Inspector 最新版本` or
+`/zcode-fetch 总结 https://modelcontextprotocol.io/`; generic web requests stay
+with `ddg-search` or built-in tools. `zcode-fetch` saves page results to a file
+so large pages do not flood the model context.
 
 ## Usage
 
