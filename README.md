@@ -26,6 +26,8 @@ integration is kept optional where practical.
 | [`mcp-skill-authoring`](mcp-skill-authoring/) | Creates portable, token-efficient MCP-backed skills using the official MCP Inspector CLI. |
 | [`opencode-agents`](opencode-agents/) | Delegates work to specialized oh-my-openagent agents through OpenCode. |
 | [`smart-shopper`](smart-shopper/) | Researches and compares products while caching results for fast re-filtering. |
+| [`zcode-fetch`](zcode-fetch/) | Reads a specified public webpage through Z.ai Web Reader MCP on demand. |
+| [`zcode-search`](zcode-search/) | Finds current information and sources through Z.ai Web Search MCP on demand. |
 
 Read each skill's frontmatter before use. Its description defines when the skill
 should trigger, important exclusions, and any required dependencies.
@@ -74,6 +76,28 @@ disk. Preserve the adjacent `inspector-session.json` when installing.
 
 Try `/amap-mcp 搜索广州的亲子陶艺项目`. POI results identify candidates;
 child suitability, December availability and fees still need venue confirmation.
+
+### ZCode search and fetch setup
+
+```bash
+npx skills install axot/agent-skills --skill zcode-search
+npx skills install axot/agent-skills --skill zcode-fetch
+```
+
+Provide an exported `ZCODE_API` in the agent process environment with a valid
+Z.ai GLM Coding Plan key; do not paste the key into chat, argv, logs or files.
+Both skills use `Authorization: Bearer` authentication through a private,
+single-use config pipe, official MCP Inspector `@latest`, and Streamable HTTP.
+They require npm/npx, Bash, POSIX named pipes (macOS/Linux), network access and
+Node.js satisfying `^22.23.4 || ^24.22.1 || >=26.12.1` (Inspector 2.15.0,
+verified 2026-11-16). Each skill is a single file, with no native MCP registration.
+
+Use `/zcode-search 查找 MCP 最新官方资料` for source discovery, or
+`/zcode-fetch 总结 https://modelcontextprotocol.io/` for a known public URL.
+The documented tools are `webSearchPrime` and `webReader`; exact MCP schemas
+must be discovered on first use. Authenticated discovery and live calls could
+not be verified during authoring because `ZCODE_API` was unavailable. Local
+validation does not establish key eligibility or service access.
 
 ## Usage
 
