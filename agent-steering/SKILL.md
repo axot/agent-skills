@@ -2,26 +2,33 @@
 name: agent-steering
 description: >-
   Prompt-engineering rule library for authoring agent behavioral constraints in
-  AGENTS.md, MEMORY.md, system prompts, or steering templates. Use when the user
-  is writing or revising instructions that govern how an AI agent behaves, or wants
-  to stop a recurring agent failure mode (over-polishing, premature give-up, scope
-  reduction, confident hallucination, unverified completion claims). Secondary
-  triggers: "add rules to AGENTS.md", "make the agent stop doing X", "agent keeps
-  failing at Y", "write a steering prompt". Not for one-off task prompts or
-  generic prompt-tuning unrelated to agent behavior governance.
+  AGENTS.md, MEMORY.md, system prompts, or steering templates, plus an audit that
+  replaces agent-facing prose with lints, types, and tests and keeps the rest only
+  if a blinded ablation eval shows it earns its context. Use when the user is
+  writing or revising instructions that govern how an AI agent behaves, wants to
+  stop a recurring agent failure mode (over-polishing, premature give-up, scope
+  reduction, confident hallucination, unverified completion claims), or wants to
+  audit, prune, or ablation-test AGENTS.md, skills, cursor rules, or spec docs.
+  Secondary triggers: "add rules to AGENTS.md", "make the agent stop doing X",
+  "agent keeps failing at Y", "write a steering prompt", "shrink AGENTS.md",
+  "which docs or skills actually help". Not for one-off task prompts or generic
+  prompt-tuning unrelated to agent behavior governance.
 ---
 
 # Agent Steering
 
-Write behavioral constraints for AI agents. Philosophy: constraint-based rules outperform encouragement-based rules because LLMs naturally tend toward convergence, simplification, and effort minimization. Every rule should counter a specific observed failure mode.
+Write behavioral constraints for AI agents, and delete the ones that do not earn their context. Philosophy: constraint-based rules outperform encouragement-based rules because LLMs naturally tend toward convergence, simplification, and effort minimization. Every rule should counter a specific observed failure mode that no automated check can catch.
 
 ## When Invoked
 
+Auditing, pruning, or measuring existing agent-facing text? Follow Instruction Audit & Ablation at the end of this file. To author a new rule:
+
 1. Identify the agent type: loop / single-turn / code / research
 2. Name the failure mode to prevent, then look it up below
-3. Pull the matched rule(s) + always-relevant Universal Principles
-4. Adapt wording to the agent's domain (see How to Apply)
-5. Check conflicts with existing rules before adding
+3. Classify it first: restates code or types (write nothing); mechanically enforceable (write the linter, compiler check, typed API, or test instead of prose); irreducible judgment call (continue, only if concise)
+4. Pull the matched rule(s) + always-relevant Universal Principles
+5. Adapt wording to the agent's domain (see How to Apply)
+6. Check conflicts with existing rules before adding
 
 ## Failure → Rule Index
 
@@ -50,6 +57,8 @@ Match the user's complaint to a rule. Universal Principles apply to every agent;
 | Says "should work" without running it | Verify Via Execution / Completion Check | Code |
 | Edits against an outdated mental copy of the file | Current State Authoritative | Code |
 | Repeats same failed approach | Vary Angle of Attack | Research |
+| Same failure recurs and a check could catch it | Turn it into a test or lint, not new prose | Instruction Audit & Ablation |
+| Instruction files keep growing; unclear which text helps | Instruction Audit & Ablation | Instruction Audit & Ablation |
 
 ## Universal Principles (apply to all agents)
 
@@ -193,3 +202,28 @@ After matching a rule via the index:
 **Check conflicts.** A rule that forbids a behavior must not coexist with one that requires it without a stated precedence. Terminal Action Forcing vs. threshold gates is the canonical case: the gate wins until met.
 
 **Prefer specific over abstract.** "Do not X, Y, Z" outperforms "be careful." Every rule should trace to one observed failure mode.
+
+## Instruction Audit & Ablation
+
+Use when the task is to audit, prune, or measure existing agent-facing text rather than author a new rule. "This repo" means the repository under audit.
+
+Audit all unstructured agent-facing text in this repo (AGENTS.md, skills, cursor rules, architecture/spec markdown docs) and replace as much of it as possible with executable code, types, lints, and tests. Then prove empirically what text actually earns its context window.
+
+1. Inventory: list every doc, rule, and skill file, its byte size, and classify each claim into:
+   - Restates code or types (delete)
+   - Mechanically enforceable (convert into a linter, compiler check, typed API, or test, then delete the prose)
+   - Irreducible judgment call (candidate to keep, only if concise)
+
+2. Prune and enforce: move enforceable rules into CI/lints/tests first, delete the dead prose, and shrink root instructions to only what automated checks cannot catch.
+
+3. Run a blinded ablation eval before keeping any remaining instructions/skills:
+   - Pick 1 to 2 representative real tasks from this repo with an objective rubric and stress tests.
+   - Pre-register a prune rule before running (for example: drop the larger text set unless its median beats the smaller set by at least 2 points).
+   - Run 3 fresh isolated replicates per condition on clean commits that differ ONLY in the text under test:
+     - A: full current instructions/skills
+     - B: domain-only instructions
+     - C: minimal root instructions only (0 skills/extra docs)
+   - Audit transcripts for leaks (verify which files were actually opened vs just sitting in the system prompt).
+   - Grade blinded diffs + built artifacts only (strip branch names, SHAs, and notes) using a separate judge model + automated probe tests.
+
+4. Report the scorecard, which docs/skills were never opened, where extra text hurt or helped, and delete everything that fails the pre-registered prune rule. Turn any recurring failure modes into tests or lints, not new prose.
