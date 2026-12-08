@@ -13,7 +13,7 @@ integration is kept optional where practical.
 
 | Skill | Purpose |
 | --- | --- |
-| [`agent-steering`](agent-steering/) | Authors precise behavioral constraints that prevent recurring agent failure modes. |
+| [`agent-steering`](agent-steering/) | Authors precise behavioral constraints that prevent recurring agent failure modes, and audits agent-facing text into lints, tests, and blinded ablation evals. |
 | [`amap-mcp`](amap-mcp/) | Searches mainland-China places and plans routes through official Amap MCP on demand. |
 | [`aws-expert`](aws-expert/) | Produces sourced AWS technical answers and Slack-ready output. |
 | [`code-simplifier`](code-simplifier/) | Simplifies recently modified code while preserving behavior; model invocation is enabled. |
